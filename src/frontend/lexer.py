@@ -63,7 +63,7 @@ class Lexer:
             "while": TokenType.WHILE,
             "for": TokenType.FOR,
             "break": TokenType.BREAK,
-            "continue": TokenType.CONTINUE,            
+            "continue": TokenType.CONTINUE,
             "return": TokenType.RETURN,
 
             "set_splitter" : TokenType.SET_SPLITTER,
@@ -117,7 +117,7 @@ class Lexer:
         self.parsed_files.append(resolved)
 
         try:
-            with open(resolved, 'r') as f:
+            with open(resolved, 'r', encoding = "utf-8") as f:
                 data = f.read()
                 tokeniser = Lexer(
                     data,
@@ -282,7 +282,7 @@ class Lexer:
                     self.add_token(TokenType.MINUS_EQUALS)
                 else:
                     self.add_token(TokenType.MINUS)
-            
+
             # slash and comments
             case '/':
                 if (self.match_char('/')):
@@ -297,7 +297,7 @@ class Lexer:
             # special tokens
             case '\r' | '\t' | ' ' | '\t':
                 pass
-            
+
 
             case '\\':
                 if self.peek() == '\n':
@@ -308,7 +308,7 @@ class Lexer:
 
             case '\n':
                 self.line += 1
-                
+
                 if not self.in_bracket[0] and not self.in_bracket[1]:
                     if not self.peek() == "\n":
                         self.add_token(TokenType.NEWLINE)
@@ -319,7 +319,7 @@ class Lexer:
                             if not self.peek_next(spaces) == "\n":
                                 self.handle_indentation()
 
-            # strings            
+            # strings
             case '"':
                 self.string()
 
@@ -334,7 +334,7 @@ class Lexer:
     def add_token(self, type: TokenType, literal: object = None) -> None:
         text = self.source[self.start : self.current]
         self.tokens.append(Token(type, text, literal, self.line, self.file_no))
-    
+
     # MARK: INDENTATION
     def handle_indentation(self) -> None:
         di = 0
@@ -344,7 +344,7 @@ class Lexer:
             elif char == '\t':
                 di += 4  # Assuming a tab is equal to 4 spaces
             self.advance()
-        
+
         if di % 4 == 0:
             indent_level = di // 4
             if indent_level > self.current_indent:
@@ -365,7 +365,7 @@ class Lexer:
     def identifier(self) -> None:
         while self.peek().isalnum() or self.peek() == '_':
             self.advance()
-        
+
         text = self.source[self.start : self.current]
         if text in self.keyword_map:
             token_type = self.keyword_map.get(text)
@@ -389,7 +389,7 @@ class Lexer:
                         loc = loc.replace("\"", "")
                     self.paste_code(loc)
                     return
-                
+
             elif text == "pragma":
                 if self.tokens[-1].type is TokenType.PREPROCESS:
                     peek_pos = self.current
@@ -416,7 +416,7 @@ class Lexer:
     # MARK: NUMBERS
     def number(self) -> None:
         is_float = False
-        
+
         if self.source[self.start] == '0':
             if self.peek() in 'xX':
                 # Hex number
@@ -426,7 +426,7 @@ class Lexer:
                 value = int(self.source[self.start:self.current], 16)
                 self.add_token(TokenType.INT, value)
                 return
-            
+
             elif self.peek() in 'bB':
                 # Binary number
                 self.advance()
@@ -435,7 +435,7 @@ class Lexer:
                 value = int(self.source[self.start:self.current], 2)
                 self.add_token(TokenType.INT, value)
                 return
-        
+
         # Regular decimal number
         while self.peek().isdigit():
             self.advance()
@@ -446,7 +446,7 @@ class Lexer:
 
             while self.peek().isdigit():
                 self.advance()
-        
+
         if is_float:
             value = float(self.source[self.start : self.current])
             self.add_token(TokenType.FLOAT, value)
@@ -454,7 +454,7 @@ class Lexer:
             value = int(self.source[self.start : self.current])
             self.add_token(TokenType.INT, value)
 
-    
+
     # MARK: STRINGS
     def string(self) -> None:
         while self.peek() != '"' and not self.is_at_end() and not self.peek() == '\n':
@@ -470,7 +470,7 @@ class Lexer:
         value = self.source[self.start + 1 : self.current - 1]
         value = self.escape_string(value)
         self.add_token(TokenType.STRING, value)
-    
+
     def escape_string(self, value: str) -> str:
         result = []
         i = 0
@@ -518,7 +518,7 @@ class Lexer:
 
     def is_at_end(self) -> bool:
         return self.current >= len(self.source)
-    
+
     def peek(self) -> str:
         if self.is_at_end():
             return "\0"

@@ -10,8 +10,8 @@ subject to the following conditions:
 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
-THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF 
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE 
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
 FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 """
@@ -63,7 +63,7 @@ def parse_args() -> argparse.Namespace:
     return args
 
 def read_file(filename: str) -> str:
-    with open(filename, "r") as f:
+    with open(filename, "r", encoding = "utf-8") as f:
         input_code = f.read()
     return input_code
 
@@ -111,7 +111,7 @@ def parsing(lexed_tokens : list[lexer.Token]) -> Program:
         parsed = curr_parser.parse(lexed_tokens)
     except parser.ParseError as e:
         raise CompileError(f"{colors.BRIGHT_RED}Syntax Error: {colors.BRIGHT_BLUE}{e}{colors.RESET}", line_no=e.line_no, file_no=e.file_no)
-    
+
     return parsed
 
 # MARK: SEMANTIC ANALYSIS
@@ -151,7 +151,7 @@ def code_generation(program: Program, options : dict = {}, file_nos = []) -> lis
 # MARK: OPTIMISATION
 def optimise_program(program: list[tuple[str, list]]) -> list[tuple[str, list]]:
     return Optimiser().optimise_program(program)
-    
+
 # MARK: ERRORS
 def error_with_filename(line_no: int, line: str = "<unimplemented>"):
     print(f"{colors.BRIGHT_MAGENTA}[{line_no}] {colors.BLUE}{line}{colors.RESET}")
@@ -162,7 +162,7 @@ def get_source_lines(parsed_files: list[str], file_no: int, main_source: str) ->
         return main_source.splitlines()
 
     try:
-        with open(parsed_files[file_no], 'r') as f:
+        with open(parsed_files[file_no], 'r', encoding = "utf-8") as f:
             return f.read().splitlines()
     except (OSError, IndexError):
         return main_source.splitlines() # fallback to main
@@ -177,7 +177,7 @@ if __name__ == "__main__":
     try:
         parsed_files: list[str] = [args.input_file]
         lexed_tokens = lex(input_code, parsed_files, args.input_file)
-        
+
         lexed_tokens, options = preprocess(lexed_tokens)
         lexed_tokens = fix_inline_asm(lexed_tokens)
 
@@ -190,7 +190,7 @@ if __name__ == "__main__":
             exit()
 
         parsed = parsing(lexed_tokens)
-        
+
         if args.debug_parsing:
             from astpprinter import AstPrinter
             printer = AstPrinter()
@@ -199,7 +199,7 @@ if __name__ == "__main__":
             exit()
 
         parsed = semantic_analysis(parsed, options)
-        
+
         if args.debug_analysis:
             try:
                 printer = AstPrinter()
@@ -209,17 +209,17 @@ if __name__ == "__main__":
             print(f"{colors.BRIGHT_MAGENTA}Parsed AST:{colors.RESET}")
             print(printer.print(parsed, show_types=True))
             exit()
-            
+
         program = code_generation(parsed, options=options, file_nos=parsed_files)
         if not args.skip_optimisation:
             program = optimise_program(program)
-        
+
         if args.debug_output:
             print(f"{colors.BRIGHT_MAGENTA}Generated Program:{colors.RESET}")
             for i, item in enumerate(program):
                 print(f"{colors.YELLOW}{i+1:0>3} {colors.RESET}{colors.BRIGHT_GREEN}{item[0]}{colors.RESET} {colors.BRIGHT_CYAN}{" ".join([str(x) for x in item[1]])}{colors.RESET}")
-        
-        with open(args.output_file, 'w') as f:
+
+        with open(args.output_file, 'w', encoding = "utf-8") as f:
                 for item in program:
                     line = item[0]
                     if item[1] is not []:
@@ -232,11 +232,11 @@ if __name__ == "__main__":
 
         if args.copy:
             import subprocess
-            with open(args.output_file, 'r') as f:
+            with open(args.output_file, 'r', encoding = "utf-8") as f:
                 process = subprocess.Popen(['xclip', '-selection', 'clipboard'], stdin=subprocess.PIPE)
                 process.communicate(f.read().encode("utf-8"))
             print("Copied to clipboard")
-        
+            
     except CompileError as e:
         # traceback.print_exception(e)
         file_no = e.file_no if e.file_no is not None else 0
@@ -249,7 +249,7 @@ if __name__ == "__main__":
         print(f"{colors.BRIGHT_MAGENTA}Compilation failed with error:{colors.RESET}")
         print(f"{colors.BRIGHT_YELLOW}File: ", end="")
         print(f"\033]8;;file://{file_path}\033\\{file_path}\033]8;;\033\\", end="")
-        
+
         if e.line_no is not None:
             print(f", in line no. {e.line_no}:{colors.RESET}")
             source_lines = get_source_lines(parsed_files, file_no, input_code)
